@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業周邊收藏與交易管理 - Vibe Coding</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --bg: #f0f2f5;
+            --success: #00b894;
+            --warning: #fdcb6e;
+            --danger: #ff7675;
+            --trade: #e17055; 
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 { margin: 0; color: #2d3436; font-size: 1.5rem; }
+        .badge { background: var(--secondary); color: white; padding: 4px 12px; border-radius: 50px; font-size: 0.8rem; margin-top: 8px; display: inline-block; }
+
+        .stats-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.2rem; font-weight: bold; color: var(--primary); }
+        .stat-label { font-size: 0.75rem; color: #636e72; }
+
+        .progress-container { background: #dfe6e9; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { background: var(--primary); height: 100%; width: 0%; transition: width 1s ease; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+            background: #fff;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 16px;
+        }
+        .full-width { grid-column: span 2; }
+        .input-group { display: flex; flex-direction: column; gap: 4px; }
+        label { font-size: 0.8rem; color: #636e72; font-weight: bold; }
+        input, select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .price-group { display: flex; gap: 8px; }
+        .price-group input { flex: 2; }
+        .price-group select { flex: 1; }
+
+        button#addBtn {
+            grid-column: span 2;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        button#addBtn:hover { background: #5849c4; transform: translateY(-2px); }
+
+        .list-header { 
+            font-weight: bold; 
+            margin-bottom: 15px; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center; 
+            color: #2d3436; 
+        }
+        .refresh-btn {
+            background: none;
+            border: 1px solid var(--secondary);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .item-list { max-height: 500px; overflow-y: auto; padding-right: 5px; }
+        .item-card {
+            background: #fff;
+            border: 1px solid #f1f2f6;
+            padding: 15px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .status-strip { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+        .item-main { display: flex; justify-content: space-between; margin-bottom: 8px; padding-left: 5px; }
+        .item-name { font-weight: bold; color: #2d3436; }
+        .item-price-tag { font-size: 0.85rem; font-weight: bold; color: var(--success); }
+        .item-tags { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 5px; }
+        .tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; background: #f1f2f6; color: #636e72; }
+        
+        .status-preorder { background-color: #74b9ff; }
+        .status-shipped { background-color: #a29bfe; }
+        .status-arrived { background-color: #55efc4; }
+        .status-unboxed { background-color: #00b894; }
+        .status-sealed { background-color: #fab1a0; }
+
+        .loading { text-align: center; color: #b2bec3; padding: 20px; font-size: 0.9rem; }
+        .error-msg { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; padding: 15px; border-radius: 12px; font-size: 0.85rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>周邊收藏與交易管理</h1>
+        <span class="badge">Google Sheets 雲端連線系統</span>
+    </header>
+
+    <div class="stats-section">
+        <div class="stat-card">
+            <div class="stat-label">預算總支出 (TWD)</div>
+            <div id="totalSpend" class="stat-value">$ 0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">收藏達成率 (20件)</div>
+            <div id="countText" class="stat-value">0%</div>
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div class="input-group full-width">
+            <label>周邊名稱</label>
+            <input type="text" id="itemName" placeholder="例如：25時 DVD 限定版">
+        </div>
+        <div class="input-group">
+            <label>作品 (IP)</label>
+            <input type="text" id="ipName" placeholder="例如：Project SEKAI">
+        </div>
+        <div class="input-group">
+            <label>角色</label>
+            <input type="text" id="character" placeholder="例如：宵崎奏">
+        </div>
+        <div class="input-group">
+            <label>品類</label>
+            <select id="category">
+                <option value="壓克力立牌">壓克力立牌</option>
+                <option value="徽章">徽章</option>
+                <option value="色紙">色紙</option>
+                <option value="模型/手辦">模型 / 手辦</option>
+                <option value="CD/DVD/BD">CD / DVD / BD</option>
+                <option value="其他">其他</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>購入狀態</label>
+            <select id="status">
+                <option value="已預訂">已預訂</option>
+                <option value="已發貨">已發貨</option>
+                <option value="已到貨">已到貨</option>
+                <option value="已拆封">已拆封</option>
+                <option value="未拆封">未拆封</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>交易意願</label>
+            <select id="tradeType">
+                <option value="純收藏">🏠 純收藏</option>
+                <option value="複數可出">💰 複數可出</option>
+                <option value="求交換">🔄 求交換</option>
+                <option value="徵求中">🔍 徵求中</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>入手管道</label>
+            <select id="source">
+                <option value="官網預訂">官網預訂</option>
+                <option value="代購">代購</option>
+                <option value="二手交易">二手交易</option>
+                <option value="實體店面">實體店面</option>
+            </select>
+        </div>
+        <div class="input-group full-width">
+            <label>入手金額</label>
+            <div class="price-group">
+                <input type="number" id="price" placeholder="金額">
+                <select id="currency">
+                    <option value="TWD">TWD</option>
+                    <option value="JPY">JPY</option>
+                    <option value="USD">USD</option>
+                </select>
+            </div>
+        </div>
+        <button id="addBtn" onclick="addItem()">確認入庫並記錄 ✨</button>
+    </div>
+
+    <div class="list-header">
+        <span>📂 收藏清單詳細瀏覽</span>
+        <button class="refresh-btn" onclick="fetchData()">🔄 刷新列表</button>
+    </div>
+    <div id="itemList" class="item-list">
+        <div class="loading">正在連線至雲端資料庫...</div>
+    </div>
+</div>
+
+<script>
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbwiohhrdVEJGFVtOfJXER4I-LXyxuf_nsBPkNNurNTXtPpHva1jDydNnqye9lQ5lSo/exec';
+    const GOAL = 20;
+    const exchangeRates = { 'TWD': 1, 'JPY': 0.21, 'USD': 32.5 };
+    let inventory = [];
+
+    window.onload = fetchData;
+
+    async function fetchData() {
+        const list = document.getElementById('itemList');
+        list.innerHTML = '<div class="loading">正在讀取雲端試算表資料...</div>';
+        
+        try {
+            // 使用 GET 請求獲取資料
+            const response = await fetch(`${scriptURL}?action=read&t=${Date.now()}`);
+            if (!response.ok) throw new Error("網路請求失敗");
+            
+            const data = await response.json();
+            
+            // 過濾掉標題列與空列
+            inventory = data.filter((row, index) => 
+                index > 0 && row[0] && row[0].toString().trim() !== ""
+            );
+
+            updateUI();
+        } catch (err) {
+            console.error("Fetch Error:", err);
+            list.innerHTML = `<div class="error-msg">連線失敗，請檢查 Google 腳本網址或權限。</div>`;
+        }
+    }
+
+    function updateUI() {
+        const list = document.getElementById('itemList');
+        const spendEl = document.getElementById('totalSpend');
+        let totalTWD = 0;
+
+        inventory.forEach(row => {
+            // 確保金額是數字類型
+            const rawPrice = row[6];
+            const price = parseFloat(rawPrice) || 0;
+            const curr = (row[7] || 'TWD').toString().toUpperCase().trim();
+            
+            // 計算匯率轉換後的台幣金額
+            const rate = exchangeRates[curr] || 1;
+            totalTWD += price * rate;
+        });
+
+        // 更新 UI 顯示，加入千分位
+        spendEl.innerText = `$ ${Math.round(totalTWD).toLocaleString()}`;
+        
+        const count = inventory.length;
+        const percent = Math.min(Math.round((count / GOAL) * 100), 100);
+        document.getElementById('progressBar').style.width = percent + '%';
+        document.getElementById('countText').innerText = `${percent}%`;
+
+        list.innerHTML = '';
+        if (inventory.length === 0) {
+            list.innerHTML = '<div class="loading">目前沒有紀錄，快去添加你的第一件收藏吧！</div>';
+            return;
+        }
+
+        // 最新加入的排在最前面
+        [...inventory].reverse().forEach((row) => {
+            const [name, ip, char, cat, src, status, price, curr, trade] = row;
+            const statusClass = getStatusClass(status);
+            
+            list.innerHTML += `
+                <div class="item-card">
+                    <div class="status-strip ${statusClass}"></div>
+                    <div class="item-main">
+                        <span class="item-name">${name}</span>
+                        <span class="item-price-tag">${curr} ${parseFloat(price || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="item-tags">
+                        <span class="tag" style="font-weight:bold; color:var(--primary)">${status || '未知'}</span>
+                        <span class="tag">👤 ${char || '全員'}</span>
+                        <span class="tag">📦 ${cat || '周邊'}</span>
+                        <span class="tag">#${ip || '未分類'}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function getStatusClass(status) {
+        switch(status) {
+            case '已預訂': return 'status-preorder';
+            case '已發貨': return 'status-shipped';
+            case '已到貨': return 'status-arrived';
+            case '已拆封': return 'status-unboxed';
+            case '未拆封': return 'status-sealed';
+            default: return '';
+        }
+    }
+
+    async function addItem() {
+        const btn = document.getElementById('addBtn');
+        const values = {
+            itemName: document.getElementById('itemName').value,
+            ipName: document.getElementById('ipName').value,
+            character: document.getElementById('character').value,
+            category: document.getElementById('category').value,
+            source: document.getElementById('source').value,
+            status: document.getElementById('status').value,
+            price: document.getElementById('price').value,
+            currency: document.getElementById('currency').value,
+            tradeType: document.getElementById('tradeType').value
+        };
+
+        if (!values.itemName) return alert('請輸入品項名稱');
+        btn.disabled = true;
+        btn.innerText = '同步中...';
+
+        try {
+            // POST 到 Google Apps Script
+            await fetch(scriptURL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(values) 
+            });
+            
+            // 清空輸入框
+            document.getElementById('itemName').value = '';
+            document.getElementById('price').value = '';
+            
+            btn.disabled = false;
+            btn.innerText = '確認入庫並記錄 ✨';
+            
+            // 延遲刷新以等待 Google Sheet 寫入完成
+            setTimeout(fetchData, 1500);
+        } catch (err) {
+            alert('上傳發生錯誤');
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
